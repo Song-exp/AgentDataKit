@@ -2,7 +2,7 @@
 
 Generate, validate, and compare synthetic AI-agent tool-call datasets without binding your data format to one model vendor.
 
-**Status:** v0.1.0 alpha; public source preview. No public package release or live-provider verification yet.
+**Status:** v0.2.0 alpha; public source preview. No public package release or live-provider verification yet.
 
 ## Why
 
@@ -93,3 +93,19 @@ python -m twine check dist/*
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md), [ROADMAP.md](ROADMAP.md) and [SECURITY.md](SECURITY.md). This independent implementation contains no copied competition baseline code or sample data. The MIT license applies only to this newly authored package; third-party dependencies retain their own licenses.
+
+## Dataset quality and interoperability (v0.2.0)
+
+```bash
+agentdatakit audit demo.jsonl
+agentdatakit overlap train.jsonl eval.jsonl
+agentdatakit convert demo.jsonl openai.jsonl --format openai
+agentdatakit convert demo.jsonl anthropic.jsonl --format anthropic
+python benchmarks/structural_checks.py
+```
+
+Audit reports invalid records, duplicate IDs, exact normalized dialogue duplicates, language/mode distribution and tool coverage. Overlap detects exact normalized user-dialogue matches, not paraphrases or semantic leakage. Provider exports preserve conversation and tool-call linkage but are message-shape conversions, not verified provider fine-tuning jobs. Neither tool invokes an external API.
+
+Optional Hugging Face integration: `pip install '.[huggingface]'`, then `from agentdatakit import load, to_huggingface; ds = to_huggingface(load("demo.jsonl"))`. The Dataset stores canonical records as JSON strings for heterogeneous tool schemas; use `ds.save_to_disk(...)` locally. No data is uploaded automatically.
+
+See [scope comparison](docs/COMPARISON.md), [release checklist](docs/RELEASING.md) and [launch plan](docs/LAUNCH.md).

@@ -17,3 +17,8 @@
 - Gather real user feedback and maintain public issues, changelogs and contributor reviews
 
 Adoption goals are aspirational, not current metrics. Do not fabricate dependents, stars, downloads or contributors.
+
+## v0.2.0 alpha
+- Added offline audit, exact split overlap, provider exports and local Hugging Face adapter.
+- Added a manual release workflow; registration and release verification still pending.
+- Next: provider imports, semantic leakage checks, multilingual evaluation and independent user feedback.

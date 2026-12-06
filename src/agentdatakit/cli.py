@@ -3,7 +3,7 @@ from collections import Counter
 from dataclasses import asdict
 import json
 import sys
-from . import DatasetBuilder, validate, compare, load, export
+from . import DatasetBuilder, validate, compare, load, export, audit, split_overlap, to_openai, to_anthropic
 
 
 def main(argv=None):
@@ -14,6 +14,15 @@ def main(argv=None):
     e = sub.add_parser("evaluate", help="Compare exact tool calls by matching record IDs")
     e.add_argument("reference")
     e.add_argument("prediction")
+    au = sub.add_parser("audit", help="Dataset-level quality report")
+    au.add_argument("input")
+    ov = sub.add_parser("overlap", help="Exact normalized train/eval dialogue overlap")
+    ov.add_argument("reference")
+    ov.add_argument("candidate")
+    cv = sub.add_parser("convert", help="Export provider-shaped JSON/JSONL")
+    cv.add_argument("input")
+    cv.add_argument("output")
+    cv.add_argument("--format", choices=["openai", "anthropic"], required=True)
     g = sub.add_parser("generate", help="Generate synthetic data (paid API may be used)")
     g.add_argument("--tools", required=True, help="JSON array of tool definitions")
     g.add_argument("--brief", required=True)
@@ -28,6 +37,17 @@ def main(argv=None):
     g.add_argument("--output", required=True)
     a = p.parse_args(argv)
     try:
+        if a.command == "audit":
+            report = audit(load(a.input))
+            print(json.dumps(report, ensure_ascii=False, indent=2))
+            return 0 if report["records"] and not report["invalid"] and not report["duplicate_ids"] else 1
+        if a.command == "overlap":
+            print(json.dumps(split_overlap(load(a.reference), load(a.candidate)), indent=2))
+            return 0
+        if a.command == "convert":
+            convert = to_openai if a.format == "openai" else to_anthropic
+            export([convert(r) for r in load(a.input)], a.output)
+            return 0
         if a.command == "validate":
             records = load(a.input)
             report = [{"index": i, "issues": [asdict(x) for x in validate(r)]} for i, r in enumerate(records)]

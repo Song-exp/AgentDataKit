@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "agentdatakit"
-version = "0.1.0"
+version = "0.2.0"
 description = "Generate, validate and compare synthetic AI agent tool-call datasets"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -21,6 +21,7 @@ Issues = "https://github.com/Song-exp/AgentDataKit/issues"
 [project.optional-dependencies]
 openai = ["openai>=1.0"]
 anthropic = ["anthropic>=0.40"]
+huggingface = ["datasets>=2.18"]
 dev = ["pytest>=8", "build>=1", "twine>=5"]
 
 [project.scripts]
