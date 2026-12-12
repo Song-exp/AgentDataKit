@@ -9,7 +9,7 @@ from .rules import GroundingRule, check_rules, load_rules
 from .korean import hangul_ratio, normalize_ko, speech_level, detect_tags, validate_korean, korean_report
 from .packs import get_pack
 
-__version__ = "0.3.0"
+__version__ = "0.3.1"
 __all__ = ["DatasetBuilder", "GenerationError", "Issue", "validate", "compare", "load", "export", "audit",
            "split_overlap", "to_openai", "to_anthropic", "to_huggingface", "GroundingRule", "check_rules",
            "load_rules", "hangul_ratio", "normalize_ko", "speech_level", "detect_tags", "validate_korean",

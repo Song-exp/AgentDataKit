@@ -1,6 +1,6 @@
 # Roadmap
 
-## Current: 0.3.0 alpha
+## Current: 0.3.1 alpha
 
 Structural validation, grounding rules, a Kakao tool pack, Korean checks and normalization, exact-call evaluation, dataset audit and overlap, OpenAI/Anthropic/Hugging Face export, and scenario-driven generation with OpenAI, Upstage Solar and Anthropic adapters. Published on PyPI.
 
