@@ -22,6 +22,9 @@ jobs:
       - run: agentdatakit convert demo.jsonl openai.jsonl --format openai
       - run: agentdatakit convert demo.jsonl anthropic.jsonl --format anthropic
       - run: python benchmarks/structural_checks.py
+      - run: python examples/kakao/run_offline.py
+      - run: agentdatakit validate examples/kakao/gold.jsonl --pack kakao --korean
+      - run: agentdatakit audit examples/kakao/gold.jsonl --pack kakao --korean
       - run: python -m build
       - run: python -m twine check dist/*
   huggingface:

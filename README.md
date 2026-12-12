@@ -2,7 +2,9 @@
 
 Generate, validate, and compare synthetic AI-agent tool-call datasets without binding your data format to one model vendor.
 
-**Status:** v0.2.0 alpha; public source preview. No public package release or live-provider verification yet.
+**Status:** v0.3.0 alpha. Published on PyPI: `pip install agentdatakit`. Live-provider generation has not been verified yet.
+
+한국어 문서: [README.ko.md](README.ko.md) — Korean tool packs, grounding rules and Korean checks.
 
 ## Why
 
@@ -109,3 +111,20 @@ Audit reports invalid records, duplicate IDs, exact normalized dialogue duplicat
 Optional Hugging Face integration: `pip install '.[huggingface]'`, then `from agentdatakit import load, to_huggingface; ds = to_huggingface(load("demo.jsonl"))`. The Dataset stores canonical records as JSON strings for heterogeneous tool schemas; use `ds.save_to_disk(...)` locally. No data is uploaded automatically.
 
 See [scope comparison](docs/COMPARISON.md), [release checklist](docs/RELEASING.md) and [launch plan](docs/LAUNCH.md).
+
+## Korean kit and grounding rules (v0.3.0)
+
+```bash
+python examples/kakao/run_offline.py
+agentdatakit validate examples/kakao/gold.jsonl --pack kakao --korean
+agentdatakit audit examples/kakao/gold.jsonl --pack kakao --korean
+agentdatakit evaluate gold.jsonl prediction.jsonl --normalize ko
+agentdatakit generate --provider upstage --model "$MODEL_ID" --pack kakao \
+  --scenarios examples/kakao/scenarios.json --language ko --korean --output kakao.jsonl
+```
+
+- Grounding rules flag arguments that do not copy a value returned by an earlier source tool, such as directions coordinates that were never returned by a place search. Matching is exact (numbers by value), so rounded values fail on purpose.
+- The Kakao pack ships tool definitions and rules only; it never calls Kakao APIs. Example records use fictional places and results.
+- Korean checks (Hangul ratio, spacing/punctuation normalization, speech-level and expression-tag signals) are heuristics for review, not linguistic guarantees.
+- `generate_from_scenarios` keeps user turns fixed to your scenario text and lets the model fill assistant and tool turns.
+- The Upstage provider uses the OpenAI-compatible endpoint and reads `UPSTAGE_API_KEY`; check Upstage's documentation for current model IDs. Generation calls may incur charges.
