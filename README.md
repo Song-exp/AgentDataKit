@@ -2,7 +2,7 @@
 
 Generate, validate, and compare synthetic tool-call datasets for AI agents, with Korean tool packs and argument grounding checks. Your data stays in one provider-neutral format.
 
-**Status:** 0.3.0 alpha on PyPI. Live-provider generation has not been verified yet.
+**Status:** 0.3.1 alpha on PyPI. Live-provider generation has not been verified yet.
 
 한국어 문서: [README.ko.md](README.ko.md)
 
