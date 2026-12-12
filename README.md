@@ -1,64 +1,44 @@
 # AgentDataKit
 
-Generate, validate, and compare synthetic AI-agent tool-call datasets without binding your data format to one model vendor.
+Generate, validate, and compare synthetic tool-call datasets for AI agents, with Korean tool packs and argument grounding checks. Your data stays in one provider-neutral format.
 
-**Status:** v0.3.0 alpha. Published on PyPI: `pip install agentdatakit`. Live-provider generation has not been verified yet.
+**Status:** 0.3.0 alpha on PyPI. Live-provider generation has not been verified yet.
 
-한국어 문서: [README.ko.md](README.ko.md) — Korean tool packs, grounding rules and Korean checks.
+한국어 문서: [README.ko.md](README.ko.md)
 
 ## Why
 
-Tool-call training examples can look valid while containing unknown functions, invalid arguments, broken result IDs, or missing turns. AgentDataKit provides a reusable structural quality gate for synthetic dialogues, with a provider-neutral format and a deterministic exact-call comparison metric. It never executes the tools described in your dataset.
+Tool-call training examples can look valid while calling unknown functions, passing invalid or invented arguments, breaking result IDs, or skipping turns. AgentDataKit is a quality gate for synthetic dialogues: it checks structure, checks where arguments come from, adds Korean-language checks, and compares tool calls exactly. It never executes the tools described in your dataset.
 
-## Install from source
+## Install
 
 Python 3.10+.
 
 ```bash
-git clone https://github.com/Song-exp/AgentDataKit.git
-cd AgentDataKit
-python -m pip install .
-python examples/offline_demo.py
-agentdatakit validate demo.jsonl
-agentdatakit evaluate demo.jsonl demo.jsonl
+pip install agentdatakit                 # validation, audit, evaluation, Korean checks
+pip install "agentdatakit[openai]"       # + OpenAI and Upstage Solar generation
+pip install "agentdatakit[anthropic]"    # + Anthropic generation
+pip install "agentdatakit[huggingface]"  # + local Hugging Face Dataset export
 ```
 
-The offline example needs no credentials and uses fictional library data. The comparison of a record with itself is only a smoke test, not a model benchmark.
+## Quick start (offline, no API key)
 
-## Generate with a model
-
-Install one optional adapter and set the corresponding environment variable (`ANTHROPIC_API_KEY` or `OPENAI_API_KEY`). Use a model ID available to your account; requests may incur charges.
+The example files live in the repository:
 
 ```bash
-python -m pip install '.[anthropic]'
+git clone https://github.com/Song-exp/AgentDataKit.git
+cd AgentDataKit
+pip install .
+python examples/kakao/run_offline.py
+agentdatakit validate examples/kakao/gold.jsonl --pack kakao --korean
+agentdatakit audit examples/kakao/gold.jsonl --pack kakao --korean
 ```
 
-```python
-import os
-from agentdatakit import DatasetBuilder, export, validate
+The demo shows four Korean Kakao records passing all checks, an invented coordinate caught by a grounding rule, a spacing variant that fails strict comparison but matches with Korean normalization, scenario-driven generation with a replaying stand-in model, and a Korean dataset report. `python examples/offline_demo.py` runs a smaller English example.
 
-tools = [{
-    "name": "lookup_book",
-    "description": "Find a fictional book by title",
-    "parameters": {
-        "type": "object",
-        "properties": {"title": {"type": "string"}},
-        "required": ["title"],
-        "additionalProperties": False,
-    },
-}]
-builder = DatasetBuilder("anthropic", model=os.environ["MODEL_ID"], language="ko")
-rows = builder.generate(tools=tools, brief="Fictional library requests",
-                        mode="multi_turn", num_samples=5, attempts=3)
-assert all(not validate(row) for row in rows)
-export(rows, "train.jsonl")
-```
+## Record format
 
-`DatasetBuilder("openai", model=..., base_url=..., api_key=...)` supports the OpenAI chat-completions protocol, including compatible endpoints if the server implements it. Other providers can implement `complete(prompt: str) -> str`; model IDs must be supplied explicitly. No paid calls were made in the test suite. Language is a generation instruction, not an automatic language-detection guarantee.
-
-## Canonical record format
-
-Every record has a unique `id`, `language`, `mode` (`single_turn` or `multi_turn`), a list of tool definitions and a message list. User and assistant text is visible conversational content, not private reasoning. Tool results may be arbitrary JSON values and must refer to exactly one earlier unresolved call.
+Every record has a unique `id`, `language`, `mode` (`single_turn` or `multi_turn`), a list of tool definitions and a message list. User and assistant text is visible conversational content, not private reasoning. Tool results may be any JSON value and must answer exactly one earlier unresolved call.
 
 ```json
 {
@@ -73,58 +53,95 @@ Every record has a unique `id`, `language`, `mode` (`single_turn` or `multi_turn
 }
 ```
 
-## What is checked
+## Features
+
+### Structural validation
 
 - JSON Schema Draft 2020-12 argument validation, including required fields and nested types; remote references are disallowed.
-- Declared tool names, unique call IDs, matching results, conversation ordering, complete final response and user-turn counts.
-- Generation retries on malformed or structurally invalid outputs; duplicate user dialogues within a generation batch are rejected.
-- UTF-8 JSON and JSONL import/export. CLI validation reports duplicate record IDs and exits nonzero on invalid input.
-- Exact-call micro precision, recall and F1, matching call names and canonical JSON arguments by user turn and assistant call step. Calls within one parallel batch are unordered; repeated calls are counted. Both files need matching IDs and valid records.
+- Declared tool names, unique call IDs, matching results, conversation order, a complete final response and user-turn counts per mode.
+- Duplicate record IDs are reported; the CLI exits nonzero on invalid input.
 
-## Limitations
+### Grounding rules
 
-Structural validity does not establish factual truth, tool-result correctness, semantic relevance, safe behavior, training effectiveness, or benchmark performance. Results generated by models are synthetic and are not execution traces. Review them before use. The evaluator is independent and is not an implementation of, or certified by, BFCL. Provider adapters are mock-tested; live model compatibility and rate limits require user testing. JSON Schema input should be trusted; validation of adversarial schemas can consume resources. Never submit secrets or restricted data to an external model.
+A grounding rule says that an argument must copy a value returned earlier by a source tool. Directions that take coordinates, for example, should only receive coordinates returned by a place search.
 
-## Development
-
-```bash
-python -m pip install '.[dev]'
-python -m pytest -q
-python -m build
-python -m twine check dist/*
+```python
+from agentdatakit import validate, get_pack
+tools, rules = get_pack("kakao")
+issues = validate(record, rules=rules)
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md), [ROADMAP.md](ROADMAP.md) and [SECURITY.md](SECURITY.md). This independent implementation contains no copied competition baseline code or sample data. The MIT license applies only to this newly authored package; third-party dependencies retain their own licenses.
+| Code | Meaning |
+|---|---|
+| `ungrounded_argument` | The value does not appear in any earlier result of the source tools |
+| `missing_prerequisite` | The tool was called before any source tool returned a result |
 
-## Dataset quality and interoperability (v0.2.0)
+Matching is exact (numbers by value), so rounded or truncated values fail on purpose. Custom rules use JSON: `[{"tool": "...", "args": ["..."], "from": ["..."]}]`, passed with `--rules FILE`.
 
-```bash
-agentdatakit audit demo.jsonl
-agentdatakit overlap train.jsonl eval.jsonl
-agentdatakit convert demo.jsonl openai.jsonl --format openai
-agentdatakit convert demo.jsonl anthropic.jsonl --format anthropic
-python benchmarks/structural_checks.py
+### Kakao tool pack
+
+`--pack kakao` provides three tool definitions with strict schemas and a coordinate grounding rule: blog search, place search (name to coordinates) and car directions (coordinates only). The pack contains definitions only and never calls Kakao APIs. Example records use fictional places and results.
+
+### Korean checks
+
+- Hangul ratio: Korean records whose user messages are mostly not Hangul get `low_hangul_ratio` (`--korean`).
+- Normalization: comparison that ignores spacing and punctuation ("제주 국제공항" equals "제주국제공항"), used for evaluation, duplicates and overlap.
+- Speech level: polite/plain endings per user sentence and records that mix them (an estimate).
+- Expression tags: deixis ("그 식당"), relative time ("내일 오후"), landmarks ("강남역 11번 출구"), cost or distance questions.
+
+These are heuristics for review, not linguistic guarantees.
+
+### Evaluation
+
+Exact-call micro precision, recall and F1, matching call names and canonical JSON arguments by user turn and assistant call step. Calls in one parallel batch are unordered; repeated calls are counted. `--normalize ko` adds a score computed after Korean normalization next to the strict score.
+
+### Audit, overlap and export
+
+- `audit`: invalid records, duplicate IDs, duplicate dialogues, language and mode distribution, declared versus used tools, and Korean signals with `--korean`.
+- `overlap`: exact normalized user-dialogue matches between two datasets (train/eval leakage). Paraphrases are not detected.
+- `convert`: OpenAI or Anthropic message shapes. These are message-shape conversions, not verified fine-tuning jobs.
+- `to_huggingface(records)`: a local Dataset with records stored as JSON strings. Nothing is uploaded.
+
+### Generation
+
+```python
+import os
+from agentdatakit import DatasetBuilder, get_pack, export
+
+tools, rules = get_pack("kakao")
+builder = DatasetBuilder("upstage", model=os.environ["MODEL_ID"], language="ko")
+rows = builder.generate(tools=tools, brief="Fictional restaurant and taxi questions",
+                        mode="multi_turn", num_samples=5, rules=rules, korean=True)
+export(rows, "train.jsonl")
 ```
 
-Audit reports invalid records, duplicate IDs, exact normalized dialogue duplicates, language/mode distribution and tool coverage. Overlap detects exact normalized user-dialogue matches, not paraphrases or semantic leakage. Provider exports preserve conversation and tool-call linkage but are message-shape conversions, not verified provider fine-tuning jobs. Neither tool invokes an external API.
+- `generate_from_scenarios(tools=..., scenarios=...)` keeps user turns fixed to your scenario text (`type`, `user_query`, `follow_up_queries`, `task_description`) and lets the model fill assistant and tool turns.
+- Outputs that fail validation, grounding rules or Korean checks are retried with the failure reasons added to the prompt. Duplicate user dialogues in a batch are rejected.
+- Providers: `"openai"` (chat completions, including compatible endpoints via `base_url`), `"upstage"` (Solar through its OpenAI-compatible endpoint, `UPSTAGE_API_KEY`), `"anthropic"`, or any object with `complete(prompt: str) -> str`. Model IDs are always explicit. Requests may incur charges; the test suite makes no paid calls.
 
-Optional Hugging Face integration: `pip install '.[huggingface]'`, then `from agentdatakit import load, to_huggingface; ds = to_huggingface(load("demo.jsonl"))`. The Dataset stores canonical records as JSON strings for heterogeneous tool schemas; use `ds.save_to_disk(...)` locally. No data is uploaded automatically.
-
-See [scope comparison](docs/COMPARISON.md), [release checklist](docs/RELEASING.md) and [launch plan](docs/LAUNCH.md).
-
-## Korean kit and grounding rules (v0.3.0)
+## CLI
 
 ```bash
-python examples/kakao/run_offline.py
-agentdatakit validate examples/kakao/gold.jsonl --pack kakao --korean
-agentdatakit audit examples/kakao/gold.jsonl --pack kakao --korean
-agentdatakit evaluate gold.jsonl prediction.jsonl --normalize ko
+agentdatakit validate data.jsonl [--pack kakao] [--rules rules.json] [--korean]
+agentdatakit audit data.jsonl [--pack kakao] [--korean]
+agentdatakit evaluate gold.jsonl prediction.jsonl [--normalize ko]
+agentdatakit overlap train.jsonl eval.jsonl [--normalize ko]
+agentdatakit convert data.jsonl out.jsonl --format openai|anthropic
 agentdatakit generate --provider upstage --model "$MODEL_ID" --pack kakao \
   --scenarios examples/kakao/scenarios.json --language ko --korean --output kakao.jsonl
 ```
 
-- Grounding rules flag arguments that do not copy a value returned by an earlier source tool, such as directions coordinates that were never returned by a place search. Matching is exact (numbers by value), so rounded values fail on purpose.
-- The Kakao pack ships tool definitions and rules only; it never calls Kakao APIs. Example records use fictional places and results.
-- Korean checks (Hangul ratio, spacing/punctuation normalization, speech-level and expression-tag signals) are heuristics for review, not linguistic guarantees.
-- `generate_from_scenarios` keeps user turns fixed to your scenario text and lets the model fill assistant and tool turns.
-- The Upstage provider uses the OpenAI-compatible endpoint and reads `UPSTAGE_API_KEY`; check Upstage's documentation for current model IDs. Generation calls may incur charges.
+## Limitations
+
+Structural and grounding checks do not establish factual truth, tool-result correctness, semantic relevance, safe behavior, training effectiveness or benchmark performance. Model outputs are synthetic, not execution traces; review them before use. Grounding rules accept exact copies only and do not handle unit conversions or computed values. The evaluator is an independent implementation and is not BFCL. Provider adapters are mock-tested; live compatibility and rate limits need user testing. JSON Schema input should be trusted, because adversarial schemas can consume resources. Never send secrets or restricted data to an external model.
+
+## Development
+
+```bash
+pip install -e ".[dev]"
+python -m pytest -q
+python benchmarks/structural_checks.py
+python -m build && python -m twine check dist/*
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md), [ROADMAP.md](ROADMAP.md), [SECURITY.md](SECURITY.md), [scope comparison](docs/COMPARISON.md) and [release steps](docs/RELEASING.md). This independent implementation contains no copied competition baseline code or sample data. The MIT license covers this package only; dependencies keep their own licenses.

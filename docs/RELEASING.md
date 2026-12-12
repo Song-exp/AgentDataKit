@@ -1,12 +1,13 @@
-# Release checklist
+# Releasing
 
-1. Confirm ownership/availability of the normalized PyPI name agentdatakit. Do not upload to a project belonging to someone else.
-2. Log into https://pypi.org/manage/account/publishing/ and create a pending publisher: project agentdatakit, owner Song-exp, repository AgentDataKit, workflow release.yml, environment pypi.
-3. In GitHub Settings > Environments create pypi, restrict deployment to main, and require maintainer approval if available. No API key is required.
-4. Check CI, review source and build outputs, and confirm the version has not already been published.
-5. In Actions > Publish to PyPI, run workflow on main with input PUBLISH. Verify the publish job succeeded and the package is listed on PyPI.
-6. Install the published version in a clean environment and verify the example. Create a GitHub release with accurate changelog.
+PyPI Trusted Publishing is set up for project `agentdatakit`, repository Song-exp/AgentDataKit, workflow `release.yml`, environment `pypi`. No API key is stored.
 
-Do not publish credentials or private data. A failed registration or a taken package name requires resolution before release. No release is claimed until the registry confirms it.
+1. Set the new version in `pyproject.toml` and `src/agentdatakit/__init__.py`, and update `CHANGELOG.md` and the README status line. PyPI never accepts the same version twice.
+2. Merge to `main` and confirm CI passes.
+3. In Actions > Publish to PyPI, run the workflow on `main` with input `PUBLISH`. It tests, builds and checks the package before publishing.
+4. Install the published version in a clean environment and run an example.
+5. Optionally create a GitHub release with the same notes.
 
-Official guide: https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/
+Do not publish credentials or private data. A release is confirmed only when PyPI lists the version.
+
+Guide: https://docs.pypi.org/trusted-publishers/

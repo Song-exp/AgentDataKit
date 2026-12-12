@@ -1,8 +1,8 @@
 # Maintainer launch plan
 
-After CI and an actual package release, share a reproducible example in relevant Python/LLM communities, following each community's self-promotion rules. Invite feedback on schema compatibility, errors that other validators miss, and integration requirements.
+The package is on PyPI. Share a reproducible example in relevant Python/LLM communities, following each community's self-promotion rules. Invite feedback on schema compatibility, grounding rules, Korean checks, errors that other validators miss, and integration needs.
 
-Suggested post (publish only after verifying current status):
-> I built AgentDataKit, a small open-source Python toolkit for validating synthetic tool-call conversations, detecting exact train/eval dialogue overlap, and converting records to OpenAI and Anthropic message shapes. It runs offline for validation and never executes the tools. I'd welcome feedback on tool-result pairing, nested schemas and export compatibility. https://github.com/Song-exp/AgentDataKit
+Suggested post (check current status before posting):
+> I built AgentDataKit, a small open-source Python toolkit for synthetic tool-call conversations. It validates structure, flags arguments that were not returned by an earlier tool (for example invented coordinates), adds Korean-language checks and a Kakao tool pack, detects exact train/eval overlap, and converts records to OpenAI and Anthropic message shapes. Validation runs offline and never executes the tools. Feedback is welcome. https://github.com/Song-exp/AgentDataKit
 
-Track genuine downstream use, issues, external PRs and registry downloads; report only observed metrics. Do not purchase or fabricate engagement. Review any provider-generated data before training. No public promotion has been performed by adding this document.
+Track genuine downstream use, issues, external PRs and registry downloads; report only observed metrics. Do not purchase or fabricate engagement. Review any provider-generated data before training.
