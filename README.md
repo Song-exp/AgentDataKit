@@ -2,7 +2,7 @@
 
 Generate, validate, and compare synthetic AI-agent tool-call datasets without binding your data format to one model vendor.
 
-**Status:** v0.3.0 alpha; public source preview. No public package release or live-provider verification yet.
+**Status:** v0.3.0 alpha. Published on PyPI: `pip install agentdatakit`. Live-provider generation has not been verified yet.
 
 한국어 문서: [README.ko.md](README.ko.md) — Korean tool packs, grounding rules and Korean checks.
 
