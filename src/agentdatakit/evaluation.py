@@ -4,7 +4,18 @@ import json
 from .validation import validate
 
 
-def _calls(record):
+def _normalize_args(value, normalize):
+    if normalize is None:
+        return value
+    from .korean import normalize_ko
+    if isinstance(value, dict):
+        return {k: _normalize_args(v, normalize) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_normalize_args(v, normalize) for v in value]
+    return normalize_ko(value) if isinstance(value, str) else value
+
+
+def _calls(record, normalize=None):
     result = Counter()
     turn = 0
     step = 0
@@ -17,20 +28,27 @@ def _calls(record):
             if calls:
                 step += 1
                 for call in calls:
-                    args = json.dumps(call["arguments"], sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+                    args = json.dumps(_normalize_args(call["arguments"], normalize),
+                                      sort_keys=True, ensure_ascii=False, separators=(",", ":"))
                     result[(turn, step, call["name"], args)] += 1
     return result
 
 
-def compare(reference, prediction):
-    """Return micro precision/recall/F1 for exact calls; not semantic correctness."""
+def compare(reference, prediction, *, normalize=None):
+    """Return micro precision/recall/F1 for exact calls; not semantic correctness.
+
+    normalize="ko" compares string arguments after removing spacing and punctuation,
+    so "제주 국제공항" matches "제주국제공항". Report it next to the strict score.
+    """
+    if normalize not in (None, "ko"):
+        raise ValueError("normalize must be None or 'ko'")
     for label, item in (("reference", reference), ("prediction", prediction)):
         issues = validate(item)
         if issues:
             raise ValueError(f"Invalid {label}: {issues[0].path}: {issues[0].message}")
     if reference["id"] != prediction["id"]:
         raise ValueError("Record IDs must match")
-    expected, actual = _calls(reference), _calls(prediction)
+    expected, actual = _calls(reference, normalize), _calls(prediction, normalize)
     matched = sum((expected & actual).values())
     n_expected, n_actual = sum(expected.values()), sum(actual.values())
     precision = matched / n_actual if n_actual else 0.0

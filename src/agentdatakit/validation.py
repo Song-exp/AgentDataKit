@@ -29,8 +29,23 @@ def _schema_safe(value):
     return True
 
 
-def validate(record):
-    """Return every detectable structural issue in one canonical record."""
+def validate(record, *, rules=None, korean=False):
+    """Return every detectable structural issue in one canonical record.
+
+    Optional checks: ``rules`` (grounding rules, see agentdatakit.rules) and
+    ``korean`` (Hangul-ratio check on user messages of Korean records).
+    """
+    issues = _validate_structure(record)
+    if rules:
+        from .rules import check_rules
+        issues.extend(check_rules(record, rules))
+    if korean:
+        from .korean import validate_korean
+        issues.extend(validate_korean(record))
+    return issues
+
+
+def _validate_structure(record):
     issues = []
     def add(path, code, message):
         issues.append(Issue(path, code, message))

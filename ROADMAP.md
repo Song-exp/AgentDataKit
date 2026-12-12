@@ -22,3 +22,7 @@ Adoption goals are aspirational, not current metrics. Do not fabricate dependent
 - Added offline audit, exact split overlap, provider exports and local Hugging Face adapter.
 - Added a manual release workflow; registration and release verification still pending.
 - Next: provider imports, semantic leakage checks, multilingual evaluation and independent user feedback.
+
+## v0.3.0 alpha — Korean kit
+- Added grounding rules, a Kakao tool pack, Korean text checks and normalization, scenario-driven generation and an Upstage provider.
+- Not yet done: live generation runs with Solar or other models and published pass/retry statistics; more Korean packs (Naver search, public data portal); human review of Korean speech-level heuristics.
